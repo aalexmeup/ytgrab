@@ -1,0 +1,34 @@
+name: Build Windows exe
+
+# Push a tag like v1.0.0 to build ytgrab.exe and attach it to a GitHub release.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -r requirements.txt pyinstaller
+      - name: Smoke test
+        run: python -c "import ytgrab; print('ffmpeg:', ytgrab.find_ffmpeg())"
+      - name: Build
+        run: pyinstaller --onefile --windowed --name ytgrab --collect-all imageio_ffmpeg ytgrab.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ytgrab-windows
+          path: dist/ytgrab.exe
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist/ytgrab.exe
